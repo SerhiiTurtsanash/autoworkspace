@@ -16,6 +16,7 @@ Entradas cortas: una línea por cambio, agrupadas por tipo (Añadido, Cambiado, 
 
 - Política de privacidad en `/privacidad` (RGPD), enlazada en el pie de página y en el formulario de leads. Responsable y email en `src/content/legal.js`.
 - Repositorio público con licencia MIT (`LICENSE`).
+- README para el público: enlace a la web, captura, ejemplo de script generado y por qué es seguro. La parte técnica pasa a «Para desarrolladores».
 
 ### Seguridad
 - RGPD: los leads con más de 12 meses se borran automáticamente (al arrancar y cada 24 h).

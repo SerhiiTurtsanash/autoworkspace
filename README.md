@@ -1,127 +1,165 @@
 # AutoWorkspace
 
-Herramienta web que genera un **script nativo** para abrir todo tu entorno de trabajo (webs, apps y carpeta) con un doble clic.
+**Abre todo tu entorno de trabajo con un doble clic.** Webs, apps y carpeta del proyecto, cada cosa en su sitio y en tu orden.
 
-1. Eliges tus webs (cada una en el navegador que quieras) y las apps de tu ordenador.
-2. Descargas un archivo ligero: `.bat` (Windows), `.command` (macOS), `.sh` (Linux) o `.py` (multiplataforma).
-3. Haces doble clic y se levanta todo.
+### 👉 Pruébalo: **[autoworkspace.nexonworks.es](https://autoworkspace.nexonworks.es)**
 
-Sin instalar nada y sin `.exe`: el archivo es texto plano y se puede leer antes de ejecutarlo.
+[![AutoWorkspace](public/og-image.png)](https://autoworkspace.nexonworks.es)
 
-**Para el negocio:** un formulario capta leads («¿te falta alguna app?») y un panel privado (`/admin`) muestra métricas reales, con los bots filtrados.
-
-> Versión actual: **2.0.1** · Cambios: [CHANGELOG.md](CHANGELOG.md) · Seguridad: [SECURITY.md](SECURITY.md) · Despliegue: [docs/DEPLOY.md](docs/DEPLOY.md) · Ramas y releases: [docs/BRANCHING.md](docs/BRANCHING.md) · SEO y afiliados: [docs/SEO.md](docs/SEO.md)
+Gratis, sin registro y sin instalar nada. La web genera un **script de texto plano** que puedes leer antes de ejecutarlo: `.bat` (Windows), `.command` (macOS), `.sh` (Linux) o `.py` (multiplataforma). Sin `.exe`.
 
 ---
 
-## Stack
+## Cómo funciona
+
+1. **Elige tus webs** (Gmail, GitHub, Notion…), cada una en el navegador que quieras. Arrástralas para ordenar las pestañas.
+2. **Añade apps** de tu ordenador (del catálogo o con su ruta) y, si quieres, la carpeta de tu proyecto.
+3. **Descarga el script** y haz doble clic. Todo se abre solo.
+
+También puedes empezar desde una plantilla y ajustarla.
+
+### Ejemplo: lo que descargas
+
+Dos webs en Chrome y la carpeta del proyecto, en Windows:
+
+```bat
+@echo off
+chcp 65001 >nul
+:: ==============================================
+:: AutoWorkspace - Mi entorno
+:: Script de texto plano: puedes leerlo y editarlo.
+:: ==============================================
+title Mi entorno
+echo [AutoWorkspace] Iniciando Mi entorno...
+
+:: --- Webs (en el orden elegido) ---
+start "" chrome "https://mail.google.com/" "https://github.com/"
+
+:: --- Carpeta ---
+start "" explorer "C:\Users\tu\Proyectos\web"
+
+echo [OK] Entorno listo.
+timeout /t 2 >nul
+exit
+```
+
+Nada oculto: son los mismos comandos que escribirías a mano.
+
+## Por qué es seguro
+
+- **Ves el código antes de descargarlo** («Ver código»).
+- **Lo que escribes se valida y se escapa** antes de entrar en el script: solo URLs `http/https`, sin comillas ni caracteres de control. Una rutina manipulada no puede inyectar comandos. Hay tests que lo prueban.
+- **Los comandos de las apps son fijos** y vienen del catálogo; nunca se generan a partir de lo que escribe el usuario.
+- **Tus rutinas se quedan en tu navegador** (`localStorage`). El servidor no las ve.
+- **Analítica propia y anónima:** sin cookies, sin guardar IPs y sin servicios de terceros.
+
+Más detalle en [SECURITY.md](SECURITY.md) y en la [política de privacidad](https://autoworkspace.nexonworks.es/privacidad).
+
+> **Aviso de Windows:** al abrir un `.bat` descargado, Windows puede mostrar «Publicador desconocido». Es normal con cualquier script descargado. Pulsa «Ejecutar» y desmarca «Preguntar siempre»; solo pasa la primera vez.
+
+## ¿Te falta una app?
+
+Pídela en el formulario del final de la [web](https://autoworkspace.nexonworks.es) o abre un issue.
+
+---
+
+## Para desarrolladores
+
+> Versión: **2.0.1** · [CHANGELOG](CHANGELOG.md) · [Despliegue](docs/DEPLOY.md) · [Ramas y releases](docs/BRANCHING.md) · [SEO](docs/SEO.md) · Contexto para asistentes de IA: [CLAUDE.md](CLAUDE.md)
+
+### Stack
 
 | Capa | Tecnología |
 |---|---|
-| Frontend | React 18 + Vite 6 + Tailwind 3 (iconos: lucide-react) |
+| Frontend | React 18 + Vite 6 + Tailwind 3 (iconos: lucide-react), portada prerenderizada en el build |
 | Backend | Node 22 (mín. 20.12) + Express 4 |
-| Datos | Un archivo JSON (`stats.json`), escrito de forma atómica |
+| Datos | Un archivo JSON (`stats.json`) con escritura atómica |
 | Tests | `node:test` nativo, sin dependencias |
+| Despliegue | Railway (Serverless: se duerme sin tráfico) detrás de Cloudflare |
 
-## Estructura
-
-```
-server/
-  index.js        Arranque: lee variables de entorno, escucha y apaga limpio (SIGTERM)
-  app.js          Construye la app Express: cabeceras, API y estáticos (dist/)
-  routes.js       API: /api/track/event, /api/requests, /api/admin/*
-  security.js     Cabeceras CSP, rate limit, auth del panel, detección de bots
-  db.js           JSON cacheado en memoria, escritura atómica con debounce, migración v1→v2
-src/
-  App.jsx                     Constructor: estado de la rutina y layout
-  components/builder/         Pasos: LinksStep, AppsStep, OptionsStep, ScriptPanel
-  components/admin/           Panel /admin (se carga aparte): AdminDashboard, charts
-  components/ui.jsx           Modal accesible, toasts, cabecera de paso
-  components/*.jsx            Navbar, TutorialModal, CodeModal, SavedRoutinesModal, RequestAppSection
-  data/appsCatalog.js         Apps, navegadores y plantillas (lo usan también el servidor y los tests)
-  utils/sanitize.js           Validación de toda la entrada (clave para la seguridad)
-  utils/generators.js         Generación de .bat/.command/.sh/.py con escapado según el shell
-  utils/analytics.js          Tracking anónimo sin cookies
-  utils/storage.js            localStorage seguro, descargas y detección del SO
-tests/                        generators.test.js (inyección) y api.test.js (integración)
-```
-
-## Desarrollo local
+### Desarrollo local
 
 ```bash
 npm install
 cp .env.example .env        # y pon un ADMIN_TOKEN largo
 npm run dev:api             # API en :5000 (se recarga sola)
-npm run dev                 # web en :3000 (hace de proxy de /api hacia :5000)
+npm run dev                 # web en :3000 (proxy de /api hacia :5000)
 ```
 
-- Web: http://localhost:3000
-- Panel: http://localhost:3000/admin (pide el `ADMIN_TOKEN`)
+- Web: http://localhost:3000 · Panel de métricas: http://localhost:3000/admin (pide el `ADMIN_TOKEN`)
+- Producción en local: `npm run build && npm start` → http://localhost:5000
+- Antes de cada release: `npm run check` (tests + build)
 
-Producción en local: `npm run build && npm start` → http://localhost:5000
+### Estructura
 
-Antes de publicar, ejecuta `npm run check` (tests + build).
+```
+server/
+  index.js        Arranque: variables de entorno, escucha y apagado limpio (SIGTERM)
+  app.js          App Express: cabeceras, robots/sitemap, noindex, 404 y estáticos (dist/)
+  routes.js       API: /api/track/event, /api/requests, /api/admin/*
+  security.js     CSP, rate limit, auth del panel, detección de bots
+  db.js           JSON cacheado en memoria, escritura atómica con debounce, migraciones
+src/
+  App.jsx                 Constructor: estado de la rutina, layout y rutas
+  components/builder/     Pasos: LinksStep, AppsStep, OptionsStep, ScriptPanel
+  components/admin/       Panel /admin (se carga aparte)
+  components/*.jsx        Navbar, tutorial, modales, FAQ, formulario, privacidad
+  content/                Textos: FAQ, aviso legal y afiliados
+  data/appsCatalog.js     Apps, navegadores y plantillas (lo usan también el servidor y los tests)
+  utils/sanitize.js       Validación de toda la entrada (clave para la seguridad)
+  utils/generators.js     Generación de .bat/.command/.sh/.py con escapado según el shell
+  utils/analytics.js      Tracking anónimo sin cookies
+scripts/prerender.js      Prerender de la portada y JSON-LD
+tests/                    Inyección en scripts, API e integración, SEO
+```
 
-## Variables de entorno
+### Variables de entorno
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
 | `ADMIN_TOKEN` | — | Token del panel `/admin`. **Sin él, el panel queda desactivado.** Usa ≥ 24 caracteres aleatorios: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"` |
 | `DATA_DIR` | `./data` | Carpeta de `stats.json`. En Railway, la ruta del Volume. |
 | `PORT` | `5000` | Railway la inyecta automáticamente. |
-| `SITE_URL` | — | URL pública del entorno (p. ej. `https://autoworkspace.nexonworks.es`). Se usa para la URL canónica, Open Graph y el sitemap. |
+| `SITE_URL` | — | URL pública del entorno (p. ej. `https://autoworkspace.nexonworks.es`). Para la URL canónica, Open Graph y el sitemap. |
 | `INDEXABLE` | auto | `true`/`false`. Por defecto, solo es indexable si `RAILWAY_ENVIRONMENT_NAME=production`. |
-| `TRUST_PROXY` | `1` | Número de proxies delante (Railway = 1). Se usa para leer bien la IP en el rate limit. |
+| `TRUST_PROXY` | `1` | Número de proxies delante (Railway = 1, con Cloudflare = 2). Para leer bien la IP en el rate limit. |
 
-## Despliegue y entornos
+### Entornos
 
-| Entorno | Rama | Railway |
+| Entorno | Rama | URL |
 |---|---|---|
-| Producción | `main` | entorno *production* |
-| QA | `qa` | entorno *qa* |
+| Producción | `main` | [autoworkspace.nexonworks.es](https://autoworkspace.nexonworks.es) |
+| QA | `qa` | privado, no indexado |
 
-- Guía completa paso a paso (Railway, Volume, Serverless, subdominio con Cloudflare y problemas frecuentes): **[docs/DEPLOY.md](docs/DEPLOY.md)**
-- Ramas, PR, releases y hotfix: **[docs/BRANCHING.md](docs/BRANCHING.md)**
-- El CI (`.github/workflows/ci.yml`) ejecuta `npm run check` en cada push y PR a `main`/`qa`. Railway espera a que pase (*Wait for CI*).
+Se trabaja en ramas `feat/*` o `fix/*` desde `qa` ([docs/BRANCHING.md](docs/BRANCHING.md)). El CI (`.github/workflows/ci.yml`) ejecuta `npm run check` en cada push y PR a `main` y `qa`, y Railway espera a que pase antes de desplegar. Guía completa de Railway, Volume, Serverless y Cloudflare: [docs/DEPLOY.md](docs/DEPLOY.md).
 
-### Copias de seguridad
-
-Todos los datos están en `$DATA_DIR/stats.json`. Para copiarlos usa `railway volume` desde el CLI de Railway, o descarga los leads en CSV desde el panel.
-
-## Analítica (qué se mide y cómo)
+### Analítica
 
 Es propia y anónima: **sin cookies, sin IPs guardadas y sin servicios de terceros**.
 
 | Evento | Cuándo | Qué se guarda |
 |---|---|---|
-| `view` | Al cargar la página | Contador. Si el user-agent es de un bot, cuenta como bot. |
-| `engaged` | En la primera interacción real (>600 ms) | **Visita humana** (una por sesión de pestaña), origen (solo dominio), idioma, dispositivo, `utm_source` |
-| `generate` | Al descargar | SO, nº de webs y apps, ids de apps, navegadores, **dominios** de las webs (nunca la ruta ni la query; se descartan localhost e IPs privadas) |
+| `view` | Al cargar la página | Contador (los bots cuentan aparte) |
+| `engaged` | En la primera interacción real | **Visita humana** (una por sesión), origen (solo dominio), idioma, dispositivo, `utm_source` |
+| `generate` | Al descargar | SO, nº de webs y apps, ids de apps, navegadores y **dominios** de las webs (nunca la ruta ni la query) |
 | `code_view`, `save`, `template`, `tutorial` | Acciones de UI | Contadores |
 
-El panel muestra: KPIs con la variación frente al periodo anterior (7, 30 o 90 días), la conversión (descargas / visitas humanas), las series diarias, el embudo (visita → ver código → descarga → lead), el top de apps, dominios, navegadores, orígenes, dispositivos, plantillas e idiomas, y la gestión de leads (estado, borrado y exportación CSV protegida frente a inyección de fórmulas).
+El panel `/admin` muestra KPIs frente al periodo anterior, la conversión, series diarias, el embudo (visita → ver código → descarga → lead), los tops y la gestión de leads con exportación CSV. Los bots se filtran por user-agent, `Accept-Language`, `navigator.webdriver` y la exigencia de una interacción real.
 
-**Detección de bots:** user-agent (crawlers, herramientas HTTP, navegadores headless), ausencia de `Accept-Language`, `navigator.webdriver` y la exigencia de una interacción real para contar como visita humana.
+### Privacidad (RGPD)
 
-## Privacidad (RGPD)
+- El formulario de leads exige consentimiento explícito y guarda su fecha. Los leads se pueden borrar desde el panel y se borran solos a los 12 meses.
+- Política en [`/privacidad`](https://autoworkspace.nexonworks.es/privacidad). El responsable, el email y el plazo están en `src/content/legal.js`.
 
-- El formulario de leads exige un consentimiento explícito, cuya fecha se guarda (`consentAt`). Los leads se pueden borrar desde el panel (derecho de supresión).
-- Las rutinas del usuario se guardan solo en su navegador (`localStorage`), nunca en el servidor.
-- Política de privacidad en `/privacidad`. El responsable, el email y el plazo de conservación están en `src/content/legal.js`. Los leads se borran solos a los 12 meses.
-
-## Scripts npm
+### Scripts npm
 
 | Comando | Uso |
 |---|---|
 | `npm run dev` / `npm run dev:api` | Desarrollo (web y API) |
-| `npm run build` | Compila el frontend en `dist/` |
+| `npm run build` | Compila y prerenderiza el frontend en `dist/` |
 | `npm start` | Servidor de producción |
-| `npm test` | Tests de seguridad e integración |
-| `npm run check` | Tests + build (ejecutar antes de cada release) |
-
-## Versionado
-
-[SemVer](https://semver.org/lang/es/). El proceso de release está en [docs/BRANCHING.md](docs/BRANCHING.md) y la guía de contexto para asistentes de IA en [CLAUDE.md](CLAUDE.md).
+| `npm test` | Tests de seguridad, integración y SEO |
+| `npm run check` | Tests + build (antes de cada release) |
 
 ## Licencia
 
